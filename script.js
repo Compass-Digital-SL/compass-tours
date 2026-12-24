@@ -1,3 +1,6 @@
+// Sample business, so enquiries go to Compass Digital. Change these for a real client.
+var CONTACT = { whatsapp: '94763651998', email: 'info@compassdigital.space' };
+
 /* ---- assets/compass.js ---- */
 /* Compass Digital sample sites: shared behaviour (menu, reveals, tagline, form). */
 (function () {
@@ -107,20 +110,30 @@
       inp.addEventListener('blur', function () { check(inp); });
       inp.addEventListener('input', function () { if (inp.closest('.field').classList.contains('has-error')) check(inp); });
     });
+    var edit = form.querySelector('[data-edit]');
+    if (edit) edit.addEventListener('click', function () {
+      form.classList.remove('sent');
+      form.querySelector('.form-fields input').focus();
+    });
     form.addEventListener('submit', function (e) {
       e.preventDefault();
       var ok = true, first = null;
       form.querySelectorAll('input, select, textarea').forEach(function (inp) { if (!check(inp)) { ok = false; first = first || inp; } });
       if (!ok) { first.focus(); return; }
-      var btn = form.querySelector('button[type="submit"]');
-      btn.classList.add('is-loading'); btn.textContent = 'Sending';
-      setTimeout(function () {
-        var name = (form.querySelector('[name="name"]') || {}).value || '';
-        var out = form.querySelector('[data-success-name]');
-        if (out) out.textContent = name.trim().split(' ')[0] || 'there';
-        form.classList.add('sent');
-        form.querySelector('.form-success').focus();
-      }, 900);
+      // This page never sends anything itself: it prepares a message for the visitor to send.
+      var name = (form.querySelector('[name="name"]') || {}).value || '';
+      var subject = form.getAttribute('data-subject') || 'Website enquiry';
+      var lines = [subject, ''];
+      form.querySelectorAll('.form-fields input, .form-fields select, .form-fields textarea').forEach(function (inp) {
+        var label = form.querySelector('label[for="' + inp.id + '"]');
+        if (label && inp.value.trim()) lines.push(label.firstChild.textContent.trim() + ': ' + inp.value.trim());
+      });
+      var text = encodeURIComponent(lines.join('\n'));
+      form.querySelector('[data-send="whatsapp"]').href = 'https://wa.me/' + CONTACT.whatsapp + '?text=' + text;
+      form.querySelector('[data-send="email"]').href = 'mailto:' + CONTACT.email + '?subject=' + encodeURIComponent(subject) + '&body=' + text;
+      form.querySelector('[data-success-name]').textContent = name.trim().split(' ')[0] || 'there';
+      form.classList.add('sent');
+      form.querySelector('.form-success').focus();
     });
   });
 
